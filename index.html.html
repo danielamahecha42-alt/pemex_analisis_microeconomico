@@ -1,0 +1,2786 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="briefing">
+  <title>Petróleos Mexicanos: Análisis Microeconómico</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces: warm stone-white paper */
+      --background: #faf9f5;
+      --surface-container-low: #ffffff;
+      --surface-container: #f1efe8;
+      --surface-container-high: #e6e2d6;
+
+      /* Ink */
+      --on-surface: #17181a;
+      --on-surface-variant: #56585c;
+
+      /* Rules */
+      --outline: #17181a;
+      --outline-variant: #dedad0;
+
+      /* Accents: azul petróleo, verde esmeralda, ámbar institucional */
+      --primary: #144552;
+      --on-primary: #faf9f5;
+      --primary-container: #f2b705;
+      --on-primary-container: #17181a;
+      --secondary: #1b5e4a;
+      --secondary-soft: #e6f3ee;
+      --tertiary: #785008;
+      --tertiary-soft: #f7ebd2;
+      --primary-soft: #e5eff2;
+      --error: #b42318;
+      --error-soft: #fceceb;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #144552;
+      --data-2: #d99000;
+      --data-3: #1b5e4a;
+      --data-4: #b84a39;
+      --data-context: #c4bfb2;
+      --map-ocean: #eef3f5;
+      --map-land: #e8e4da;
+      --map-border: #c9c3b5;
+      --map-exp-2: #276b7c;
+      --map-exp-3: #518f9e;
+      --map-exp-4: #89b7c2;
+      --map-imp-3: #e3ae4b;
+      --map-imp-4: #f0cf8c;
+
+      /* Fonts */
+      --font-headline: 'Source Serif 4', serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 0.25rem;
+
+      /* Style effects */
+      --section-rule: 1.5px solid var(--outline);
+      --card-border: 1px solid var(--outline-variant);
+      --accent-border-petrol: 3px solid var(--primary);
+      --accent-border-emerald: 3px solid var(--secondary);
+      --accent-border-amber: 3px solid var(--data-2);
+      --badge-radius: 2px;
+      --heading-tracking: -0.02em;
+      --label-tracking: 0.08em;
+
+      /* Semantic & Focus */
+      --positive: #1b5e4a;
+      --warning: #9a6700;
+      --focus: #144552;
+
+      /* Type scale (Dashboard) */
+      --display-size: clamp(1.75rem, 1.35rem + 1.5vw, 2.4rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1240px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2.5px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Dossier section bar */
+    .dossier-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--section-rule);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .dossier-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .dossier-pill {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.6875rem;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--badge-radius);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .dossier-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+    }
+
+    /* Header & Title */
+    .masthead {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .title-block {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: end;
+    }
+    .main-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 700;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.08;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .author-subtitle {
+      font-family: var(--font-body);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      color: var(--primary);
+      margin: var(--space-sm) 0 0 0;
+    }
+    .lede {
+      font-size: var(--body-size);
+      color: var(--on-surface-variant);
+      margin: 0;
+      max-width: 65ch;
+    }
+    .header-context-note {
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+    .header-context-note strong {
+      color: var(--primary);
+    }
+
+    /* Quick section nav */
+    .section-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      padding-top: var(--space-sm);
+    }
+    .nav-jump {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .nav-jump:hover {
+      background: var(--surface-container);
+      border-color: var(--primary);
+    }
+    .nav-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--primary);
+    }
+
+    /* Hero KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .figure-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .figure-card.accent-petrol { border-top: var(--accent-border-petrol); }
+    .figure-card.accent-emerald { border-top: var(--accent-border-emerald); }
+    .figure-card.accent-amber { border-top: var(--accent-border-amber); }
+
+    .card-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface-variant);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+    .figure-value {
+      font-family: var(--font-headline);
+      font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+      font-weight: 700;
+      font-variant-numeric: lining-nums tabular-nums;
+      line-height: 1.1;
+      color: var(--on-surface);
+    }
+    .figure-caption {
+      font-size: 0.84rem;
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+      margin: 0;
+    }
+    .tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.15rem 0.45rem;
+      border-radius: var(--badge-radius);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .tag-amber { background: var(--tertiary-soft); color: var(--tertiary); }
+    .tag-emerald { background: var(--secondary-soft); color: var(--secondary); }
+    .tag-petrol { background: var(--primary-soft); color: var(--primary); }
+    .tag-error { background: var(--error-soft); color: var(--error); }
+
+    /* Section Headings */
+    .section-block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+      padding-top: var(--space-sm);
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .section-standfirst {
+      font-size: var(--body-size);
+      color: var(--primary);
+      font-weight: 600;
+      margin: var(--space-xs) 0 0 0;
+      max-width: 72ch;
+    }
+
+    /* Interactive Button Groups */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .choice-btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: var(--card-border);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .choice-btn:hover {
+      background: var(--surface-container);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+    .choice-btn.active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .choice-btn.active .btn-mono {
+      color: var(--primary-container);
+    }
+    .btn-mono {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.04em;
+    }
+
+    /* Epoch Layout */
+    .epoch-dashboard {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .epoch-kpis {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .chart-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .chart-title {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .chart-sub {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .chart-box {
+      position: relative;
+      width: 100%;
+      min-height: 310px;
+      height: 310px;
+    }
+    .aside-box {
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      padding: var(--space-md) var(--space-lg);
+      border-radius: var(--rounded);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .aside-box h4 {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      margin: 0;
+      color: var(--primary);
+    }
+    .aside-box p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--on-surface);
+      max-width: 65ch;
+    }
+    .epoch-highlights {
+      margin: var(--space-xs) 0 0 0;
+      padding-left: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      font-size: 0.9rem;
+      color: var(--on-surface-variant);
+    }
+    .epoch-highlights strong { color: var(--on-surface); }
+
+    /* Trade & Map Section */
+    .trade-controls-bar {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      padding: var(--space-md) var(--space-lg);
+      border-radius: var(--rounded);
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface-variant);
+    }
+    .map-and-breakdown {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .map-container-wrap {
+      position: relative;
+      background: var(--map-ocean);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      min-height: 440px;
+      height: 440px;
+      overflow: hidden;
+    }
+    #trade-world-map {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .map-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--on-surface);
+      color: var(--on-primary);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-size: 0.8125rem;
+      line-height: 1.4;
+      max-width: 240px;
+      opacity: 0;
+      transition: opacity var(--dur-micro) var(--ease-out);
+      z-index: 10;
+    }
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding-top: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .legend-scale {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .legend-swatch {
+      width: 18px;
+      height: 10px;
+      border-radius: 1px;
+      display: inline-block;
+    }
+
+    .region-cards-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-sm);
+    }
+    .region-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .region-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--on-surface);
+    }
+    .region-countries {
+      font-size: 0.82rem;
+      color: var(--on-surface-variant);
+      margin-top: 2px;
+    }
+    .region-metrics {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .region-vol {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1.15rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+    }
+    .region-share {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .country-bars-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .country-bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .country-bar-row:hover,
+    .country-bar-row.selected {
+      background: var(--surface-container);
+    }
+    .country-bar-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .country-bar-track {
+      height: 8px;
+      background: var(--surface-container-high);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .country-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    .trade-bottom-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Policy Options Section */
+    .policy-overview-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .policy-summary-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-md);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .policy-summary-card:hover {
+      background: var(--surface-container);
+    }
+    .policy-summary-card.active {
+      box-shadow: inset 0 0 0 2px var(--primary);
+      background: var(--surface-container-low);
+    }
+    .policy-summary-card h3 {
+      font-family: var(--font-headline);
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: var(--space-xs) 0;
+      line-height: 1.25;
+      color: var(--on-surface);
+    }
+    .policy-summary-card p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Dedicated Interactive Panels for Policy Options */
+    .policy-panel {
+      container-type: inline-size;
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+    @container (max-width: 720px) {
+      .option1-grid,
+      .app-calc-layout,
+      .option3-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .policy-panel.featured-petrol { border-top: var(--accent-border-petrol); }
+    .policy-panel.featured-emerald { border-top: var(--accent-border-emerald); }
+    .policy-panel.featured-amber { border-top: var(--accent-border-amber); }
+
+    .policy-panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+      border-bottom: var(--hairline, 1px solid var(--outline-variant));
+      padding-bottom: var(--space-md);
+    }
+    .policy-panel-title {
+      font-family: var(--font-headline);
+      font-size: clamp(1.15rem, 1rem + 0.4vw, 1.375rem);
+      font-weight: 700;
+      margin: var(--space-xs) 0 0 0;
+      color: var(--on-surface);
+      max-width: 48ch;
+    }
+
+    /* Option 1 Opportunity Cost */
+    .option1-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      gap: var(--space-lg);
+      align-items: center;
+    }
+    .opportunity-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .opp-stat {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      border-left: 3px solid var(--error);
+    }
+    .opp-stat .val {
+      font-family: var(--font-headline);
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--error);
+      font-variant-numeric: tabular-nums;
+    }
+    .opp-stat .lbl {
+      font-size: 0.84rem;
+      color: var(--on-surface-variant);
+      margin-top: 2px;
+    }
+
+    /* Option 2 APP Calculator */
+    .app-calc-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .app-controls-card {
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      padding: var(--space-lg);
+      border-radius: var(--rounded);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+    .input-field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .input-field label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface);
+    }
+    .slider-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 115px;
+      gap: var(--space-md);
+      align-items: end;
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 44px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    input[type="number"] {
+      height: 44px;
+      padding: 0 var(--space-sm);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-align: right;
+    }
+    .app-mini-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .mini-stat {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+    .mini-stat .mini-lbl {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface-variant);
+    }
+    .mini-stat .mini-val {
+      font-family: var(--font-headline);
+      font-size: 1.4rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+      margin-top: 2px;
+    }
+    .mini-stat .mini-val.emerald {
+      color: var(--secondary);
+    }
+    .mini-stat .mini-sub {
+      font-size: 0.8rem;
+      color: var(--on-surface-variant);
+      margin-top: 2px;
+    }
+    .app-dynamic-narrative {
+      background: var(--secondary-soft);
+      border-left: 3px solid var(--secondary);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      font-size: 0.92rem;
+      color: var(--on-surface);
+    }
+
+    /* Option 3 Colombia / INEGI */
+    .option3-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .mechanism-cards {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .mech-card {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      border-left: 3px solid var(--data-2);
+    }
+    .mech-card h4 {
+      margin: 0 0 var(--space-xs) 0;
+      font-family: var(--font-headline);
+      font-size: 1.02rem;
+      color: var(--on-surface);
+    }
+    .mech-card p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Bibliography Section */
+    .bib-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+      gap: var(--space-md);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .bib-item {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      gap: var(--space-md);
+      align-items: flex-start;
+      font-size: 0.88rem;
+      color: var(--on-surface);
+    }
+    .index-num {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      color: var(--primary);
+      background: var(--surface-container);
+      padding: 0.2rem 0.45rem;
+      border-radius: var(--badge-radius);
+      flex-shrink: 0;
+    }
+
+    /* Data Table */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    table.data-table th {
+      background: var(--surface-container);
+      border-bottom: var(--section-rule);
+      padding: var(--space-sm) var(--space-md);
+      text-align: left;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+    }
+    table.data-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      font-variant-numeric: tabular-nums;
+    }
+    table.data-table th.num, table.data-table td.num {
+      text-align: right;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 1024px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .title-block,
+      .epoch-dashboard,
+      .map-and-breakdown,
+      .trade-bottom-grid,
+      .option1-grid,
+      .app-calc-layout,
+      .option3-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .policy-overview-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-lg);
+      }
+      .kpi-grid,
+      .epoch-kpis,
+      .trade-controls-bar,
+      .opportunity-cards,
+      .app-mini-stats {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .map-container-wrap {
+        min-height: 320px;
+        height: 320px;
+      }
+      .chart-box {
+        min-height: 260px;
+        height: 260px;
+      }
+      .slider-pair {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- 1. ENCABEZADO Y CIFRAS HISTÓRICAS PRINCIPALES -->
+    <header class="masthead" id="sec-resumen">
+      <div class="dossier-bar">
+        <div class="dossier-left">
+          <span class="dossier-pill">Tablero de Análisis</span>
+          <span class="dossier-meta">México · 1990–Presente · Economía y Energía</span>
+        </div>
+        <span class="dossier-meta">Actualizado con cifras oficiales PEMEX, SHCP y Banxico</span>
+      </div>
+
+      <div class="title-block">
+        <div>
+          <h1 class="main-title">Petróleos Mexicanos: Análisis Microeconómico</h1>
+          <p class="author-subtitle">Por: Daniela F Mahecha H</p>
+          <p class="lede">
+            Un recorrido claro y verificable por la transformación de PEMEX: cómo pasó de financiar al Estado con yacimientos fáciles y de bajo costo a enfrentar una caída de reservas, pérdidas en refinación, déficit en comercio exterior y una deuda mayor a sus ingresos anuales.
+          </p>
+        </div>
+        <div class="header-context-note">
+          <strong>Idea central del análisis:</strong> Los problemas actuales de la empresa no son pasajeros. Se explican por tres factores acumulados: el agotamiento natural de los grandes campos petroleros, una carga de impuestos que impidió reinvertir a tiempo y la falta de límites financieros claros entre el gobierno y la empresa.
+        </div>
+      </div>
+
+      <nav class="section-nav" aria-label="Navegación rápida del tablero">
+        <a class="nav-jump" href="#sec-epocas"><span class="nav-num">01</span> Evidencia por Épocas</a>
+        <a class="nav-jump" href="#sec-comercio"><span class="nav-num">02</span> Geografía y Comercio Exterior</a>
+        <a class="nav-jump" href="#sec-politicas"><span class="nav-num">03</span> Propuestas de Política Pública</a>
+        <a class="nav-jump" href="#sec-fuentes"><span class="nav-num">04</span> Fuentes y Bibliografía</a>
+      </nav>
+
+      <section class="kpi-grid" aria-label="Cifras históricas principales de PEMEX">
+        <article class="figure-card accent-petrol">
+          <div class="card-kicker">
+            <span>Deuda financiera bruta</span>
+            <span class="tag-chip tag-error">108% de ingresos</span>
+          </div>
+          <div class="figure-value">$1,812 mil mdp</div>
+          <p class="figure-caption">
+            Cierre de 2024 (tras alcanzar un pico de $2,252 mil mdp en 2020). Con apoyo directo de la federación bajó a 77.6 mil mdd en sep. 2026, además de adeudos a proveedores.
+          </p>
+        </article>
+
+        <article class="figure-card accent-amber">
+          <div class="card-kicker">
+            <span>Producción de crudo</span>
+            <span class="tag-chip tag-amber">−52% vs. 2004</span>
+          </div>
+          <div class="figure-value">1,635 mil bd</div>
+          <p class="figure-caption">
+            Promedio diario de petróleo crudo en 2025. En el auge de Cantarell (2004) alcanzó 3,383 mil barriles diarios; desde entonces ha caído a menos de la mitad.
+          </p>
+        </article>
+
+        <article class="figure-card accent-petrol">
+          <div class="card-kicker">
+            <span>Ingresos anuales</span>
+            <span class="tag-chip tag-error">Balance −$116 mil mdp</span>
+          </div>
+          <div class="figure-value">$1,680 mil mdp</div>
+          <p class="figure-caption">
+            Ingresos totales en 2024 frente a gastos totales de $1,796 mil mdp. Entre 2000 y 2024 registró pérdidas en 24 de 25 años (solo tuvo saldo positivo en 2022).
+          </p>
+        </article>
+
+        <article class="figure-card accent-emerald">
+          <div class="card-kicker">
+            <span>Empleados (plazas)</span>
+            <span class="tag-chip tag-emerald">Sep. 2026</span>
+          </div>
+          <div class="figure-value">123,887</div>
+          <p class="figure-caption">
+            Plazas ocupadas en PEMEX al tercer trimestre de 2026. Tuvo su nivel más alto en 2013 (156,291 plazas) y se redujo tras la reforma energética de 2014–2018.
+          </p>
+        </article>
+      </section>
+    </header>
+
+    <!-- 2. EVIDENCIA HISTÓRICA POR ÉPOCAS -->
+    <section class="section-block" id="sec-epocas">
+      <div class="dossier-bar">
+        <div class="dossier-left">
+          <span class="dossier-pill">Sección 01</span>
+          <span class="dossier-meta">Trayectoria 1990–Presente · Series Anuales</span>
+        </div>
+        <span class="dossier-meta">Haz clic en una época para recalcular indicadores y gráficas</span>
+      </div>
+
+      <div>
+        <h2 class="section-title">Evidencia Histórica por Épocas (1990–Presente)</h2>
+        <p class="section-standfirst">
+          Selecciona un periodo histórico para observar cómo cambiaron la producción, las reservas, la refinación, los impuestos y la deuda de PEMEX.
+        </p>
+      </div>
+
+      <div class="btn-row" role="group" aria-label="Selector de época histórica">
+        <button type="button" class="choice-btn active" id="epoch-btn-1" onclick="selectEpoch('epoch1')">
+          <span class="btn-mono">1990–2004</span>
+          <span>Bonanza de Cantarell</span>
+        </button>
+        <button type="button" class="choice-btn" id="epoch-btn-2" onclick="selectEpoch('epoch2')">
+          <span class="btn-mono">2005–2013</span>
+          <span>Agotamiento y Deuda</span>
+        </button>
+        <button type="button" class="choice-btn" id="epoch-btn-3" onclick="selectEpoch('epoch3')">
+          <span class="btn-mono">2014–2018</span>
+          <span>Reforma Energética</span>
+        </button>
+        <button type="button" class="choice-btn" id="epoch-btn-4" onclick="selectEpoch('epoch4')">
+          <span class="btn-mono">2019–Presente</span>
+          <span>Modelo de Soberanía</span>
+        </button>
+      </div>
+
+      <div class="epoch-dashboard">
+        <div style="display: flex; flex-direction: column; gap: var(--space-lg);">
+          <div class="chart-card">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Producción diaria de crudo y reservas probadas</h3>
+                <span class="chart-sub" id="epoch-chart-sub-1">Periodo resaltado: 1990–2004 · Bonanza de Cantarell</span>
+              </div>
+              <span class="tag-chip tag-petrol" id="epoch-badge-1">Auge productivo</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="epochProdChart"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Ingresos, gastos totales y deuda financiera (2000–2024)</h3>
+                <span class="chart-sub" id="epoch-chart-sub-2">Miles de millones de pesos corrientes</span>
+              </div>
+              <span class="tag-chip tag-amber" id="epoch-badge-2">Finanzas y pasivos</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="epochFinChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+          <div class="epoch-kpis">
+            <div class="figure-card accent-petrol">
+              <div class="card-kicker"><span>Crudo promedio</span></div>
+              <div class="figure-value" id="ep-kpi-prod">2,912 mil bd</div>
+              <p class="figure-caption" id="ep-kpi-prod-sub">Pico de 3,383 mil bd en 2004</p>
+            </div>
+            <div class="figure-card accent-amber">
+              <div class="card-kicker"><span>Reservas probadas</span></div>
+              <div class="figure-value" id="ep-kpi-res">18.9 mil mb</div>
+              <p class="figure-caption" id="ep-kpi-res-sub">En 2004 (desde 34.2 en 1999)</p>
+            </div>
+            <div class="figure-card accent-emerald">
+              <div class="card-kicker"><span>Deuda / Ingresos</span></div>
+              <div class="figure-value" id="ep-kpi-debt">~64%</div>
+              <p class="figure-caption" id="ep-kpi-debt-sub">Deuda promedio manejable (~324–500 mil mdp)</p>
+            </div>
+            <div class="figure-card accent-petrol">
+              <div class="card-kicker"><span>Personal promedio</span></div>
+              <div class="figure-value" id="ep-kpi-staff">133,850</div>
+              <p class="figure-caption" id="ep-kpi-staff-sub">Plazas ocupadas (1996–2004)</p>
+            </div>
+          </div>
+
+          <article class="aside-box" aria-live="polite">
+            <span class="tag-chip tag-amber" style="align-self: flex-start;" id="ep-regime-tag">Monopolio legal · Impuestos altos</span>
+            <h4 id="ep-narrative-title">1990–2004: La abundancia fácil de Cantarell y la dependencia fiscal</h4>
+            <p id="ep-narrative-body">
+              Durante esta etapa, el megayacimiento marino de Cantarell permitió extraer enormes volúmenes de petróleo a muy bajo costo. Esa ganancia natural convirtió a PEMEX en la principal fuente de dinero del presupuesto federal. Sin embargo, el gobierno cobró derechos que absorbieron prácticamente toda la ganancia operativa, dejando pocos recursos propios para buscar nuevos campos que reemplazaran lo extraído.
+            </p>
+            <ul class="epoch-highlights" id="ep-highlights-list">
+              <li><strong>Regla de impuestos:</strong> Derechos sobre ventas e ingresos brutos superiores a la utilidad real.</li>
+              <li><strong>Refinación:</strong> Procesamiento estable por encima de 1,250 mil barriles diarios en las seis refinerías.</li>
+              <li><strong>Resultado:</strong> Máximo histórico de producción en 2004, pero fuerte desgaste en reservas futuras.</li>
+            </ul>
+          </article>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Año clave</th>
+                  <th class="num">Crudo (Mbd)</th>
+                  <th class="num">Ingresos (mmdp)</th>
+                  <th class="num">Deuda (mmdp)</th>
+                </tr>
+              </thead>
+              <tbody id="ep-table-body">
+                <tr><td>2000</td><td class="num">3,012</td><td class="num">$456</td><td class="num">$324</td></tr>
+                <tr><td>2004</td><td class="num">3,383</td><td class="num">—</td><td class="num">—</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. GEOGRAFÍA Y COMERCIO EXTERIOR -->
+    <section class="section-block" id="sec-comercio">
+      <div class="dossier-bar">
+        <div class="dossier-left">
+          <span class="dossier-pill">Sección 02</span>
+          <span class="dossier-meta">Comercio Exterior · Mapas Vectoriales y Balanza Petrolera</span>
+        </div>
+        <span class="dossier-meta">Fuente: Banxico, EIA, Secretaría de Economía y PEMEX</span>
+      </div>
+
+      <div>
+        <h2 class="section-title">Geografía y Comercio Exterior: El Gran Cruce de la Balanza</h2>
+        <p class="section-standfirst">
+          Alterna entre exportaciones de petróleo crudo e importaciones de combustibles y compara la etapa de superávit (previa a 2015) frente al déficit comercial posterior.
+        </p>
+      </div>
+
+      <div class="trade-controls-bar">
+        <div class="control-group">
+          <span class="control-label">1. Tipo de flujo comercial</span>
+          <div class="btn-row" role="group" aria-label="Selector de flujo comercial">
+            <button type="button" class="choice-btn active" id="flow-btn-exports" onclick="setTradeFlow('exports')">
+              <span>Mapa de Exportaciones de Petróleo Crudo</span>
+            </button>
+            <button type="button" class="choice-btn" id="flow-btn-imports" onclick="setTradeFlow('imports')">
+              <span>Mapa de Importaciones de Combustibles</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">2. Periodo histórico (el gran cruce de 2015)</span>
+          <div class="btn-row" role="group" aria-label="Filtro de periodo comercial">
+            <button type="button" class="choice-btn" id="period-btn-surplus" onclick="setTradePeriod('surplus')">
+              <span class="btn-mono">1993–2014</span>
+              <span>Época Superavitaria</span>
+            </button>
+            <button type="button" class="choice-btn active" id="period-btn-deficit" onclick="setTradePeriod('deficit')">
+              <span class="btn-mono">2015–Presente</span>
+              <span>Déficit Comercial</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="map-and-breakdown">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <h3 class="chart-title" id="map-panel-title">Exportaciones mexicanas de petróleo crudo (2015–Presente)</h3>
+              <span class="chart-sub" id="map-panel-sub">Volumen promedio reciente: ~806 mil barriles diarios (referencia 2024)</span>
+            </div>
+            <span class="tag-chip tag-petrol" id="map-panel-badge">Origen: Golfo de México</span>
+          </div>
+
+          <div class="map-container-wrap" id="map-wrap">
+            <svg id="trade-world-map" role="img" aria-label="Mapa interactivo mundial de flujos petroleros de México"></svg>
+            <div class="map-tooltip" id="map-tooltip"></div>
+          </div>
+
+          <div class="map-legend">
+            <div class="legend-scale">
+              <span>Menor volumen</span>
+              <span class="legend-swatch" id="leg-sw-1"></span>
+              <span class="legend-swatch" id="leg-sw-2"></span>
+              <span class="legend-swatch" id="leg-sw-3"></span>
+              <span class="legend-swatch" id="leg-sw-4"></span>
+              <span>Mayor volumen (miles bd)</span>
+            </div>
+            <span>Límites geográficos: Natural Earth (dominio público) · Toca o pasa el cursor sobre un país</span>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+          <div class="aside-box" id="trade-period-summary">
+            <h4 id="trade-summary-title">Dependencia de refinerías en EE.UU. y diversificación hacia Europa y Asia</h4>
+            <p id="trade-summary-text">
+              En 2024 PEMEX exportó alrededor de 806 mil barriles diarios de crudo. Cerca del 59% se envió a Estados Unidos (donde las refinerías de Texas y Luisiana procesan el crudo pesado Maya), mientras que el resto se repartió entre Europa (España y Países Bajos) y Asia (India, Corea del Sur y Japón).
+            </p>
+          </div>
+
+          <div class="chart-card" style="padding: var(--space-md);">
+            <div class="chart-header" style="margin-bottom: var(--space-xs);">
+              <h3 class="chart-title" style="font-size: 1rem;">Desglose por región</h3>
+              <span class="chart-sub">Miles de barriles diarios (Mbd)</span>
+            </div>
+            <div class="region-cards-grid" id="region-cards-container"></div>
+          </div>
+
+          <div class="chart-card" style="padding: var(--space-md);">
+            <div class="chart-header" style="margin-bottom: var(--space-xs);">
+              <h3 class="chart-title" style="font-size: 1rem;" id="bars-title">Principales países destino</h3>
+              <span class="chart-sub">Haz clic para resaltar en mapa</span>
+            </div>
+            <div class="country-bars-list" id="country-bars-container"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="trade-bottom-grid">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <h3 class="chart-title">El gran cruce de la balanza petrolera (1993–2024)</h3>
+              <span class="chart-sub">Exportaciones vs. importaciones petroleras en miles de millones de dólares</span>
+            </div>
+            <span class="tag-chip tag-error">Quiebre en 2015</span>
+          </div>
+          <div class="chart-box">
+            <canvas id="tradeBalanceChart"></canvas>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <h3 class="chart-title">Saldo neto anual y dato clave del cruce</h3>
+              <span class="chart-sub">En 10 años de déficit se borró el superávit de 22 años</span>
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm);">
+            <div class="mini-stat">
+              <div class="mini-lbl">Superávit 1993–2014</div>
+              <div class="mini-val emerald">+$207 mil mdd</div>
+              <div class="mini-sub">Máximo anual: +$19.3 mil mdd (2006)</div>
+            </div>
+            <div class="mini-stat">
+              <div class="mini-lbl">Déficit 2015–2024</div>
+              <div class="mini-val" style="color: var(--error);">−$208 mil mdd</div>
+              <div class="mini-sub">Peor año: −$36.5 mil mdd (2022)</div>
+            </div>
+          </div>
+          <div class="aside-box" style="margin-top: var(--space-xs);">
+            <h4>¿Por qué se cruzó la balanza en 2015?</h4>
+            <p>
+              Dos fuerzas opuestas empujaron el cruce: por un lado cayó el volumen de crudo exportado por el agotamiento de los campos; por otro, crecieron rápidamente las compras externas de gasolina, diésel y gas natural (75% del gas que consume México llega por gasoducto desde Texas).
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. TRES PROPUESTAS DE POLÍTICA PÚBLICA -->
+    <section class="section-block" id="sec-politicas">
+      <div class="dossier-bar">
+        <div class="dossier-left">
+          <span class="dossier-pill">Sección 03</span>
+          <span class="dossier-meta">Evaluación de Alternativas · Calculadora y Simulación</span>
+        </div>
+        <span class="dossier-meta">Compara las tres rutas de política energética y fiscal</span>
+      </div>
+
+      <div>
+        <h2 class="section-title">Tres Propuestas de Política Pública para PEMEX</h2>
+        <p class="section-standfirst">
+          Frente al problema estructural de pérdidas y deuda, analizamos tres caminos posibles: continuar con el esquema actual, modernizar las refinerías mediante una alianza temporal de 15 años, o transformar los subsidios a la gasolina en apoyos directos.
+        </p>
+      </div>
+
+      <div class="policy-overview-grid" role="group" aria-label="Comparación rápida de propuestas">
+        <button type="button" class="policy-summary-card active" id="pol-card-1" onclick="focusPolicyOption('opt1')">
+          <div>
+            <span class="tag-chip tag-error">Opción 1 · Inercial</span>
+            <h3>Continuar el rumbo actual (Soberanía y subsidios generales)</h3>
+            <p>Mantener todas las refinerías operando con pérdidas y sostener subsidios universales a los combustibles con dinero público.</p>
+          </div>
+          <span class="btn-mono">Costo fiscal elevado → Ver impacto en salud y educación</span>
+        </button>
+
+        <button type="button" class="policy-summary-card" id="pol-card-2" onclick="focusPolicyOption('opt2')">
+          <div>
+            <span class="tag-chip tag-emerald">Opción 2 · Recomendada en refinación</span>
+            <h3>No depositar crudo en refinerías con pérdidas operativas y modernizar mediante alianza temporal (15 años)</h3>
+            <p>Detener las pérdidas operativas hoy y atraer capital privado sin ceder la propiedad permanente de las plantas.</p>
+          </div>
+          <span class="btn-mono">Simulador interactivo 3 vs. 4 años de obra →</span>
+        </button>
+
+        <button type="button" class="policy-summary-card" id="pol-card-3" onclick="focusPolicyOption('opt3')">
+          <div>
+            <span class="tag-chip tag-amber">Opción 3 · Justicia distributiva</span>
+            <h3>Política de transferencia directa inspirada en Colombia</h3>
+            <p>Eliminar el subsidio a la gasolina Premium y devolver el impuesto mediante tarjeta electrónica al transporte de alimentos y pasajeros.</p>
+          </div>
+          <span class="btn-mono">Evidencia INEGI por nivel de ingreso →</span>
+        </button>
+      </div>
+
+      <!-- OPCIÓN 1 PANEL -->
+      <article class="policy-panel featured-amber" id="panel-opt1">
+        <div class="policy-panel-head">
+          <div>
+            <span class="tag-chip tag-error">Opción 1 · Escenario Base</span>
+            <h3 class="policy-panel-title">Continuar el rumbo actual: Soberanía productiva y subsidios generales a los combustibles</h3>
+          </div>
+          <span class="dossier-meta">Costo de oportunidad para el presupuesto federal</span>
+        </div>
+
+        <div class="option1-grid">
+          <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+            <p style="margin: 0; color: var(--on-surface);">
+              Esta ruta prioriza operar las refinerías al máximo volumen posible sin importar que produzcan demasiado combustóleo de bajo valor, y mantiene los precios de la gasolina y el diésel por debajo de su costo real usando estímulos fiscales. Además, el gobierno federal asume vencimientos de deuda y realiza aportaciones directas de capital para evitar que la empresa incumpla sus pagos.
+            </p>
+            <div class="opportunity-cards">
+              <div class="opp-stat">
+                <div class="val">$1.8+ billones</div>
+                <div class="lbl">Apoyos, reducciones de impuestos y transferencias acumuladas (2019–2024) para sostener deuda y operación</div>
+              </div>
+              <div class="opp-stat">
+                <div class="val">~$397 mil mdp</div>
+                <div class="lbl">Recaudación sacrificada solo en 2022 por estímulos al impuesto de gasolinas y diésel</div>
+              </div>
+            </div>
+            <div class="aside-box">
+              <h4>¿Qué deja de pagarse por sostener este rumbo?</h4>
+              <p>
+                Cada peso que la Tesorería destina a cubrir pérdidas de refinación o a subsidiar la gasolina de todos los automovilistas es un peso menos disponible para construir hospitales públicos, equipar clínicas, mejorar escuelas básicas y ampliar becas educativas en el país.
+              </p>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <div>
+                <h4 class="chart-title">Comparación del costo fiscal frente a prioridades sociales</h4>
+                <span class="chart-sub">Miles de millones de pesos anuales de referencia</span>
+              </div>
+            </div>
+            <div class="chart-box" style="min-height: 260px; height: 260px;">
+              <canvas id="option1Chart"></canvas>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- OPCIÓN 2 PANEL (CALCULADORA CRÍTICA) -->
+      <article class="policy-panel featured-emerald" id="panel-opt2">
+        <div class="policy-panel-head">
+          <div>
+            <span class="tag-chip tag-emerald">Opción 2 · Simulador Interactivo APP</span>
+            <h3 class="policy-panel-title">No depositar crudo en refinerías con pérdidas operativas y modernizar mediante alianza temporal (15 años)</h3>
+          </div>
+          <span class="dossier-meta">Contrato total fijo: 15 años · Reparto comercial 60% socio / 40% Pemex</span>
+        </div>
+
+        <p style="margin: 0; color: var(--on-surface); max-width: 78ch;">
+          La propuesta plantea dos pasos inmediatos: primero, <strong>no depositar crudo en refinerías con pérdidas operativas</strong> que hoy generan combustóleo residual difícil de vender —y exportar ese crudo a precio internacional—; segundo, modernizar y concluir las plantas de conversión profunda mediante una <strong>Alianza Público-Privada Temporal (15 años)</strong> donde el socio privado aporta el capital y asume el riesgo técnico, sin aumentar la deuda pública.
+        </p>
+
+        <div class="app-calc-layout">
+          <div class="app-controls-card">
+            <div class="input-field">
+              <label for="app-years-3">1. Duración de la obra de modernización</label>
+              <div class="btn-row" role="group" aria-label="Duración de obra en años">
+                <button type="button" class="choice-btn active" id="app-years-3" onclick="setAppBuildYears(3)">
+                  <span>3 años de obra</span>
+                  <span class="btn-mono">(12 años de operación)</span>
+                </button>
+                <button type="button" class="choice-btn" id="app-years-4" onclick="setAppBuildYears(4)">
+                  <span>4 años de obra</span>
+                  <span class="btn-mono">(11 años de operación)</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="input-field">
+              <label for="slider-app-invest">2. Inversión privada comprometida (millones de dólares)</label>
+              <div class="slider-pair">
+                <input type="range" id="slider-app-invest" min="3000" max="6000" step="100" value="4500" oninput="syncAppInvestFromSlider(this.value)">
+                <input type="number" id="number-app-invest" min="3000" max="6000" step="100" value="4500" aria-label="Inversión en millones de dólares" oninput="syncAppInvestFromNumber(this.value)">
+              </div>
+              <span class="dossier-meta" style="margin-top: 2px;">Rango permitido: $3,000 a $6,000 millones de dólares (mdd)</span>
+            </div>
+
+            <div class="app-dynamic-narrative" id="app-dynamic-text" aria-live="polite">
+              Con <strong>3 años de obra</strong> y una inversión privada de <strong>$4,500 mdd</strong>, quedan <strong>12 años de operación comercial</strong> bajo el reparto <strong>60% socio privado / 40% Pemex</strong>. Pemex recibe <strong>$648 mdd anuales</strong> sin poner capital ni endeudarse, acumulando <strong>$7,776 mdd</strong> en ganancias netas durante el contrato; al llegar al <strong>año 16</strong>, el <strong>100% de la propiedad</strong> y de los ingresos futuros ($1,620 mdd/año) pasan a Pemex.
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+            <div class="app-mini-stats">
+              <div class="mini-stat">
+                <div class="mini-lbl">Operación comercial 60/40</div>
+                <div class="mini-val" id="app-stat-op-years">12 años</div>
+                <div class="mini-sub" id="app-stat-op-sub">Años 4 al 15 del contrato</div>
+              </div>
+              <div class="mini-stat">
+                <div class="mini-lbl">Ganancia anual neta Pemex (40%)</div>
+                <div class="mini-val emerald" id="app-stat-annual-pemex">$648 mdd</div>
+                <div class="mini-sub" id="app-stat-annual-partner">Socio privado (60%): $972 mdd/año</div>
+              </div>
+              <div class="mini-stat">
+                <div class="mini-lbl">Ganancia acumulada Pemex (15 años)</div>
+                <div class="mini-val emerald" id="app-stat-cum-pemex">$7,776 mdd</div>
+                <div class="mini-sub" id="app-stat-cum-sub">Sin deuda ni desembolso inicial</div>
+              </div>
+              <div class="mini-stat">
+                <div class="mini-lbl">Propiedad al Año 16</div>
+                <div class="mini-val" id="app-stat-year16">100% Pemex</div>
+                <div class="mini-sub" id="app-stat-year16-sub">Planta de $4,500 mdd · $1,620 mdd/año</div>
+              </div>
+            </div>
+
+            <div class="chart-card">
+              <div class="chart-header">
+                <div>
+                  <h4 class="chart-title" id="app-chart-title">Flujo de ganancias por año: Obra, Operación 60/40 y Año 16 (100% Pemex)</h4>
+                  <span class="chart-sub" id="app-chart-sub">Millones de dólares anuales · Inversión: $4,500 mdd · 3 años de obra</span>
+                </div>
+              </div>
+              <div class="chart-box" style="min-height: 290px; height: 290px;">
+                <canvas id="appTimelineChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- OPCIÓN 3 PANEL -->
+      <article class="policy-panel featured-petrol" id="panel-opt3">
+        <div class="policy-panel-head">
+          <div>
+            <span class="tag-chip tag-petrol">Opción 3 · Política Focalizada</span>
+            <h3 class="policy-panel-title">Política de transferencia directa inspirada en Colombia, con base en los ingresos de los hogares (INEGI)</h3>
+          </div>
+          <span class="dossier-meta">Protección a la canasta básica sin subsidiar autos de lujo</span>
+        </div>
+
+        <div class="option3-grid">
+          <div class="chart-card">
+            <div class="chart-header">
+              <div>
+                <h4 class="chart-title">¿Quién se queda hoy con el subsidio general a la gasolina?</h4>
+                <span class="chart-sub">Distribución por grupos de ingreso según datos del INEGI</span>
+              </div>
+              <span class="tag-chip tag-error">Desigualdad en el subsidio</span>
+            </div>
+            <div class="chart-box" style="min-height: 280px; height: 280px;">
+              <canvas id="inegiSubsidyChart"></canvas>
+            </div>
+            <p class="figure-caption" style="margin-top: var(--space-xs);">
+              Con datos del INEGI sobre gasto e ingreso de los hogares, el <strong>20% más rico</strong> de la población absorbe <strong>más del 50% (≈54%)</strong> del subsidio general a la gasolina porque posee más vehículos y de mayor cilindrada, mientras que el <strong>20% más pobre</strong> recibe apenas el <strong>3%</strong>.
+            </p>
+          </div>
+
+          <div class="mechanism-cards">
+            <div class="mech-card">
+              <h4>1. Retiro del subsidio a la gasolina Premium para autos particulares</h4>
+              <p>
+                La gasolina de alto octanaje (Premium) se consume de forma abrumadora en automóviles particulares de los hogares de mayores ingresos. Retirar su estímulo fiscal permite ahorrar miles de millones de pesos sin afectar a las familias de menores recursos.
+              </p>
+            </div>
+            <div class="mech-card" style="border-left-color: var(--secondary);">
+              <h4>2. Tarjeta electrónica de devolución directa del impuesto</h4>
+              <p>
+                Inspirada en la experiencia de compensación directa de Colombia, se entrega una tarjeta electrónica vinculada a placas y concesiones autorizadas para devolver el impuesto al combustible exclusivamente al <strong>transporte de carga de alimentos</strong> (evitando alzas en precios de la canasta básica) y al <strong>transporte público de pasajeros</strong>.
+              </p>
+            </div>
+            <div class="mech-card" style="border-left-color: var(--primary);">
+              <h4>3. Doble beneficio fiscal y social</h4>
+              <p>
+                Se protege el costo del pasaje diario y los alimentos de las familias trabajadoras, mientras el Estado recupera recursos fiscales para salud, educación e infraestructura en lugar de subsidiar el consumo privado de alto ingreso.
+              </p>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 5. FUENTES Y BIBLIOGRAFÍA -->
+    <section class="section-block" id="sec-fuentes">
+      <div class="dossier-bar">
+        <div class="dossier-left">
+          <span class="dossier-pill">Sección 04</span>
+          <span class="dossier-meta">Respaldo Documental y Estadístico</span>
+        </div>
+        <span class="dossier-meta">Referencias principales del proyecto</span>
+      </div>
+
+      <div>
+        <h2 class="section-title">Fuentes y Bibliografía</h2>
+        <p class="section-standfirst">
+          Toda la información cuantitativa, institucional y de política pública de este tablero se apoya en las siguientes fuentes académicas y estadísticas oficiales.
+        </p>
+      </div>
+
+      <ul class="bib-list">
+        <li class="bib-item">
+          <span class="index-num">01</span>
+          <div>
+            <strong>Mahecha H., D. F. (2026).</strong> <em>Petróleos Mexicanos: Análisis Microeconómico y Organización Industrial.</em> Trabajo de investigación para el curso del Dr. Víctor Carreón. Centro de Investigación y Docencia Económicas (CIDE).
+          </div>
+        </li>
+        <li class="bib-item">
+          <span class="index-num">02</span>
+          <div>
+            <strong>Petróleos Mexicanos (PEMEX).</strong> <em>Base de Datos Institucional</em> (series mensuales de producción, reservas, refinación, ventas y recursos humanos al cierre del año) y <em>Anuario Estadístico 2024</em>.
+          </div>
+        </li>
+        <li class="bib-item">
+          <span class="index-num">03</span>
+          <div>
+            <strong>Secretaría de Hacienda y Crédito Público (SHCP).</strong> Balances fiscales, régimen de derechos sobre hidrocarburos, estímulos al IEPS de combustibles y estadísticas de deuda pública y aportaciones patrimoniales (2000–2025).
+          </div>
+        </li>
+        <li class="bib-item">
+          <span class="index-num">04</span>
+          <div>
+            <strong>Comisión Nacional de Hidrocarburos (CNH).</strong> <em>Sistema de Información de Hidrocarburos</em> y dictámenes anuales de reservas probadas, probables y posibles de hidrocarburos en México.
+          </div>
+        </li>
+        <li class="bib-item">
+          <span class="index-num">05</span>
+          <div>
+            <strong>Instituto Nacional de Estadística y Geografía (INEGI).</strong> Encuestas sobre ingresos y gastos de los hogares mexicanos utilizadas para medir la distribución por grupos de ingreso del gasto en gasolinas y transporte.
+          </div>
+        </li>
+        <li class="bib-item">
+          <span class="index-num">06</span>
+          <div>
+            <strong>Instituto Mexicano para la Competitividad (IMCO).</strong> Análisis del desempeño financiero de PEMEX, régimen fiscal petrolero y evaluación del Plan Estratégico 2025–2035.
+          </div>
+        </li>
+        <li class="bib-item">
+          <span class="index-num">07</span>
+          <div>
+            <strong>Mochón, F., &amp; Carreón, V. (2011).</strong> <em>Microeconomía con aplicaciones a América Latina.</em> McGraw-Hill. Marco de estructuras de mercado, costos y fijación de precios aplicados a empresas públicas.
+          </div>
+        </li>
+        <li class="bib-item">
+          <span class="index-num">08</span>
+          <div>
+            <strong>Banco de México (Banxico), Secretaría de Economía y U.S. Energy Information Administration (EIA).</strong> Series históricas de la balanza de productos petroleros (1993–2024) y flujos bilaterales de crudo, combustibles y gas natural con Estados Unidos, Europa y Asia.
+          </div>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <api-shim></api-shim>
+
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN DE COLORES DESDE :root (CERO COLORES QUEMADOS)
+    // =========================================================================
+    function getToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    const THEME = {
+      petrol: getToken('--data-1'),
+      amber: getToken('--data-2'),
+      emerald: getToken('--data-3'),
+      red: getToken('--data-4'),
+      context: getToken('--data-context'),
+      ink: getToken('--on-surface'),
+      muted: getToken('--on-surface-variant'),
+      surface: getToken('--surface-container-low'),
+      border: getToken('--outline-variant'),
+      mapLand: getToken('--map-land'),
+      mapBorder: getToken('--map-border'),
+      mapExp2: getToken('--map-exp-2'),
+      mapExp3: getToken('--map-exp-3'),
+      mapExp4: getToken('--map-exp-4'),
+      mapImp3: getToken('--map-imp-3'),
+      mapImp4: getToken('--map-imp-4'),
+      petrolSoft: getToken('--primary-soft'),
+      emeraldSoft: getToken('--secondary-soft'),
+      amberSoft: getToken('--tertiary-soft')
+    };
+
+    // =========================================================================
+    // ESTADO GLOBAL DE LA APLICACIÓN (PERSISTENTE VÍA notebookAppApi)
+    // =========================================================================
+    const appState = {
+      epoch: 'epoch1',
+      tradeFlow: 'exports',
+      tradePeriod: 'deficit',
+      selectedCountry: null,
+      policyFocus: 'opt1',
+      appBuildYears: 3,
+      appInvestMdd: 4500
+    };
+
+    // =========================================================================
+    // DATOS HISTÓRICOS REALES (DE PEMEX CSV Y TABLA VI.1)
+    // =========================================================================
+    const YEARS_PROD = [
+      1990, 1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999,
+      2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009,
+      2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019,
+      2020, 2021, 2022, 2023, 2024, 2025
+    ];
+    // Crudo diario aproximado en miles de barriles diarios (anual CSV / 365 o 366)
+    const CRUDE_MBD = [
+      2548, 2676, 2668, 2673, 2685, 2617, 2858, 3022, 3070, 2906,
+      3012, 3127, 3177, 3371, 3383, 3333, 3256, 3076, 2792, 2601,
+      2577, 2553, 2548, 2522, 2429, 2267, 2154, 1948, 1833, 1701,
+      1705, 1756, 1785, 1875, 1759, 1635
+    ];
+    // Reservas probadas 1P (miles de millones de barriles; N/D antes de 1999)
+    const RESERVES_1P_B = [
+      null, null, null, null, null, null, null, null, null, 34.2,
+      25.1, 23.5, 21.9, 20.1, 18.9, 17.6, 16.5, 15.5, 14.7, 14.3,
+      14.0, 13.8, 13.8, 13.9, 13.4, 13.0, 9.6, 8.6, 7.7, 7.0,
+      7.0, 7.3, 7.3, 7.4, 7.5, 7.5
+    ];
+
+    const FIN_YEARS = [2000, 2004, 2008, 2010, 2012, 2014, 2015, 2016, 2018, 2019, 2020, 2021, 2022, 2023, 2024];
+    const FIN_REV   = [456,  820,  1319, 1280, 1650, 1588, 1164, 1079, 1680, 1403, 951,  1495, 2387, 1720, 1680];
+    const FIN_EXP   = [462,  860,  1428, 1390, 1817, 1854, 1880, 1271, 1863, 1750, 1433, 1720, 2197, 1824, 1796];
+    const FIN_DEBT  = [324,  495,  650,  710,  840,  1150, 1500, 1981, 2081, 1980, 2252, 2181, 2090, 1852, 1812];
+
+    const EPOCH_DATA = {
+      epoch1: {
+        btnId: 'epoch-btn-1',
+        startYear: 1990,
+        endYear: 2004,
+        sub1: `Periodo resaltado: 1990–2004 · Bonanza de Cantarell`,
+        badge1: `Auge productivo`,
+        badge2: `Deuda moderada`,
+        kpiProd: `2,912 mil bd`,
+        kpiProdSub: `Pico histórico de 3,383 mil bd en 2004`,
+        kpiRes: `18.9 mil mb`,
+        kpiResSub: `Reservas 1P en 2004 (desde 34.2 en 1999)`,
+        kpiDebt: `~64%`,
+        kpiDebtSub: `Deuda de $324 mil mdp en el año 2000`,
+        kpiStaff: `133,850`,
+        kpiStaffSub: `Promedio de plazas ocupadas (1996–2004)`,
+        regimeTag: `Monopolio legal · Impuestos altos`,
+        title: `1990–2004: La abundancia fácil de Cantarell y la carga fiscal`,
+        body: `Durante esta etapa, el megayacimiento marino de Cantarell permitió extraer enormes volúmenes de petróleo a muy bajo costo. Esa ganancia natural convirtió a PEMEX en la principal fuente de dinero del presupuesto federal. Sin embargo, el gobierno cobró derechos sobre los ingresos brutos que en varios años superaron la utilidad real, impidiendo que la empresa ahorrara lo suficiente para buscar nuevos yacimientos.`,
+        highlights: [
+          `<strong>Producción:</strong> Creció 33% de 1990 a 2004 hasta llegar a 3.38 millones de barriles diarios.`,
+          `<strong>Impuestos:</strong> Los derechos absorbieron casi todo el margen operativo de la empresa.`,
+          `<strong>Personal:</strong> Cerró 2004 con 136,137 trabajadores de planta y confianza.`
+        ],
+        rows: [
+          { y: `1990`, p: `2,548`, r: `—`, d: `—` },
+          { y: `1998`, p: `3,070`, r: `—`, d: `—` },
+          { y: `2000`, p: `3,012`, r: `$456`, d: `$324` },
+          { y: `2004`, p: `3,383`, r: `$820*`, d: `$495*` }
+        ]
+      },
+      epoch2: {
+        btnId: 'epoch-btn-2',
+        startYear: 2005,
+        endYear: 2013,
+        sub1: `Periodo resaltado: 2005–2013 · Agotamiento y Deuda`,
+        badge1: `Declive de Cantarell`,
+        badge2: `Inicio de deuda creciente`,
+        kpiProd: `2,795 mil bd`,
+        kpiProdSub: `Bajó de 3,333 (2005) a 2,522 mil bd (2013)`,
+        kpiRes: `13.9 mil mb`,
+        kpiResSub: `Reservas 1P al cierre de 2013`,
+        kpiDebt: `~52%`,
+        kpiDebtSub: `Deuda subió de $650 a ~$950 mil mdp`,
+        kpiStaff: `146,520`,
+        kpiStaffSub: `Alcanzó máximo histórico de 156,291 en 2013`,
+        regimeTag: `Monopolio legal · 4 subsidiarias`,
+        title: `2005–2013: El agotamiento de Cantarell y el recurso al endeudamiento`,
+        body: `A partir de 2005 Cantarell comenzó a declinar aceleradamente. Producir cada barril nuevo exigió perforar pozos más profundos y costosos en otros campos, pero el régimen fiscal siguió extrayendo la mayor parte del flujo de caja. Para intentar sostener la producción sin recursos propios, PEMEX comenzó a financiarse mediante deuda y creció su plantilla laboral hasta su máximo histórico.`,
+        highlights: [
+          `<strong>Reposición insuficiente:</strong> Se extrajo mucho más petróleo del que se descubrió en campos nuevos.`,
+          `<strong>Auge de precios:</strong> El petróleo caro (2008–2013) ocultó temporalmente el deterioro operativo.`,
+          `<strong>Balanza comercial:</strong> Aunque México aún tenía superávit, las importaciones de gasolina crecieron rápido.`
+        ],
+        rows: [
+          { y: `2005`, p: `3,333`, r: `—`, d: `—` },
+          { y: `2008`, p: `2,792`, r: `$1,319`, d: `$650` },
+          { y: `2012`, p: `2,548`, r: `$1,650`, d: `$840` },
+          { y: `2013`, p: `2,522`, r: `~$1,610`, d: `~$950` }
+        ]
+      },
+      epoch3: {
+        btnId: 'epoch-btn-3',
+        startYear: 2014,
+        endYear: 2018,
+        sub1: `Periodo resaltado: 2014–2018 · Reforma Energética`,
+        badge1: `Apertura de mercado`,
+        badge2: `Salto de deuda al 184%`,
+        kpiProd: `2,126 mil bd`,
+        kpiProdSub: `Bajó de 2,429 (2014) a 1,833 mil bd (2018)`,
+        kpiRes: `7.7 mil mb`,
+        kpiResSub: `Caída de reservas 1P al cierre de 2018`,
+        kpiDebt: `122%`,
+        kpiDebtSub: `La deuda superó los $2,081 mil mdp en 2018`,
+        kpiStaff: `133,400`,
+        kpiStaffSub: `Ajuste de 151 mil (2014) a 123 mil plazas (2018)`,
+        regimeTag: `Empresa Productiva · Competencia`,
+        title: `2014–2018: Apertura energética, desplome de precios y quiebre externo`,
+        body: `La reforma constitucional de 2013–2014 abrió el mercado a empresas privadas y permitió la importación libre de gasolinas. Coincidió con una caída abrupta del precio mundial del petróleo (2014–2016) y una fuerte depreciación del peso: la deuda en dólares de PEMEX casi se duplicó en pesos hasta superar los ingresos anuales. En 2015 la balanza petrolera del país pasó de superávit a déficit permanente.`,
+        highlights: [
+          `<strong>Efecto tijera:</strong> Cayeron los ingresos un tercio mientras la deuda subió de $950 a $2,081 mil mdp.`,
+          `<strong>Refinación mínima:</strong> El procesamiento en refinerías cayó de ~1,200 a ~600 mil bd por falta de mantenimiento y exceso de combustóleo.`,
+          `<strong>Balanza petrolera:</strong> Inició el déficit comercial continuo en 2015.`
+        ],
+        rows: [
+          { y: `2014`, p: `2,429`, r: `$1,588`, d: `$1,150` },
+          { y: `2015`, p: `2,267`, r: `$1,164`, d: `$1,500` },
+          { y: `2016`, p: `2,154`, r: `$1,079`, d: `$1,981` },
+          { y: `2018`, p: `1,833`, r: `$1,680`, d: `$2,081` }
+        ]
+      },
+      epoch4: {
+        btnId: 'epoch-btn-4',
+        startYear: 2019,
+        endYear: 2025,
+        sub1: `Periodo resaltado: 2019–Presente · Modelo de Soberanía`,
+        badge1: `Rectoría estatal`,
+        badge2: `Rescates federales`,
+        kpiProd: `1,733 mil bd`,
+        kpiProdSub: `Estabilización temporal (2023) y baja a 1,635 (2025)`,
+        kpiRes: `7.5 mil mb`,
+        kpiResSub: `Estables en 7.0–7.5 mil mb (2019–2025)`,
+        kpiDebt: `141%`,
+        kpiDebtSub: `Pico de 237% en 2020; bajó a 108% en 2024`,
+        kpiStaff: `121,950`,
+        kpiStaffSub: `Cierre de 123,887 plazas en septiembre 2026`,
+        regimeTag: `Empresa Pública · Derecho único 30%`,
+        title: `2019–Presente: Autosuficiencia en combustibles y rescates financieros`,
+        body: `Se priorizó refinar más petróleo dentro del país (compra de Deer Park, construcción de Dos Bocas y rehabilitación de refinerías) y mantener estables los precios de la gasolina mediante estímulos fiscales. Para evitar una crisis de pagos, el gobierno federal redujo el impuesto principal de 65% a 30% (hoy Derecho Petrolero para el Bienestar) y transfirió recursos directos para pagar deuda, que bajó a 77.6 mil mdd en septiembre de 2026.`,
+        highlights: [
+          `<strong>Cambio institucional (2024–2025):</strong> PEMEX pasó a ser Empresa Pública del Estado y reintegró sus subsidiarias en una sola estructura.`,
+          `<strong>Deuda trasladada:</strong> Parte de la reducción de deuda de PEMEX se financió con nueva deuda del gobierno federal.`,
+          `<strong>Déficit externo récord:</strong> Alcanzó −$36.5 mil mdd en 2022 y se moderó a −$21.2 mil mdd en 2024.`
+        ],
+        rows: [
+          { y: `2020`, p: `1,705`, r: `$951`, d: `$2,252` },
+          { y: `2022`, p: `1,785`, r: `$2,387`, d: `$2,090` },
+          { y: `2024`, p: `1,759`, r: `$1,680`, d: `$1,812` },
+          { y: `2025`, p: `1,635`, r: `—`, d: `77.6 mmd*` }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // DATOS DE COMERCIO EXTERIOR Y MAPA MUNDIAL (Mbd y mmd)
+    // =========================================================================
+    const TRADE_SCENARIOS = {
+      exports_deficit: {
+        title: `Exportaciones mexicanas de petróleo crudo (2015–Presente)`,
+        sub: `Promedio reciente: ~806 mil barriles diarios (referencia 2024)`,
+        badge: `Origen: Golfo de México`,
+        barsTitle: `Principales países destino (miles bd)`,
+        summaryTitle: `Menor volumen exportado y concentración en la Costa del Golfo de EE.UU.`,
+        summaryText: `Al caer la extracción y destinarse más crudo a refinerías nacionales, las exportaciones bajaron a ~806 mil barriles diarios en 2024 (22% menos que en 2023). Cerca del 59% va a Estados Unidos —especialmente crudo pesado Maya hacia Texas y Luisiana—, mientras el resto se envía a Europa y Asia.`,
+        regions: [
+          { name: `América del Norte`, countries: `Estados Unidos (Texas y Luisiana)`, vol: `475 mil bd`, share: `58.9%` },
+          { name: `Asia`, countries: `India, Corea del Sur y Japón`, vol: `186 mil bd`, share: `23.1%` },
+          { name: `Europa`, countries: `España y Países Bajos`, vol: `145 mil bd`, share: `18.0%` }
+        ],
+        partners: [
+          { geoName: `United States of America`, label: `Estados Unidos`, region: `América del Norte`, vol: 475, share: 58.9, coords: [-95.3, 29.7], note: `Principal comprador; refinerías de Texas y Luisiana procesan ~75% del crudo Maya.` },
+          { geoName: `Spain`, label: `España`, region: `Europa`, vol: 105, share: 13.0, coords: [-3.7, 40.4], note: `Principal destino europeo para el crudo mexicano de exportación.` },
+          { geoName: `India`, label: `India`, region: `Asia`, vol: 95, share: 11.8, coords: [77.2, 20.6], note: `Grandes complejos refinadores en el oeste de la India.` },
+          { geoName: `South Korea`, label: `Corea del Sur`, region: `Asia`, vol: 58, share: 7.2, coords: [127.8, 36.5], note: `Comprador asiático de crudo ligero Istmo y pesado Maya.` },
+          { geoName: `Netherlands`, label: `Países Bajos`, region: `Europa`, vol: 40, share: 5.0, coords: [4.9, 52.3], note: `Puerto de Róterdam como centro logístico europeo.` },
+          { geoName: `Japan`, label: `Japón`, region: `Asia`, vol: 33, share: 4.1, coords: [138.2, 36.2], note: `Envíos estables hacia refinerías japonesas.` }
+        ]
+      },
+      exports_surplus: {
+        title: `Exportaciones mexicanas de petróleo crudo (1993–2014)`,
+        sub: `Promedio de la época superavitaria: ~1,480 mil barriles diarios (pico >1,850 en 2004)`,
+        badge: `Etapa de superávit`,
+        barsTitle: `Principales países destino (miles bd)`,
+        summaryTitle: `Gran volumen exportado impulsado por Cantarell hacia Estados Unidos`,
+        summaryText: `Entre 1993 y 2014 México exportó grandes excedentes de crudo —alrededor de 1,480 mil barriles diarios en promedio de la época—, con tres de cada cuatro barriles enviados hacia la Costa del Golfo de Estados Unidos. Esas ventas generaron superávits petroleros acumulados de +$207 mil millones de dólares.`,
+        regions: [
+          { name: `América del Norte`, countries: `Estados Unidos (Costa del Golfo)`, vol: `1,110 mil bd`, share: `75.0%` },
+          { name: `Europa`, countries: `España y Países Bajos`, vol: `222 mil bd`, share: `15.0%` },
+          { name: `Asia`, countries: `India, Corea del Sur y Japón`, vol: `148 mil bd`, share: `10.0%` }
+        ],
+        partners: [
+          { geoName: `United States of America`, label: `Estados Unidos`, region: `América del Norte`, vol: 1110, share: 75.0, coords: [-95.3, 29.7], note: `Absorbió tres cuartas partes de las exportaciones durante el auge de Cantarell.` },
+          { geoName: `Spain`, label: `España`, region: `Europa`, vol: 165, share: 11.1, coords: [-3.7, 40.4], note: `Segundo destino histórico más importante de PEMEX.` },
+          { geoName: `India`, label: `India`, region: `Asia`, vol: 80, share: 5.4, coords: [77.2, 20.6], note: `Demanda creciente desde mediados de la década de 2000.` },
+          { geoName: `Netherlands`, label: `Países Bajos`, region: `Europa`, vol: 57, share: 3.9, coords: [4.9, 52.3], note: `Entrada hacia refinerías del norte de Europa.` },
+          { geoName: `South Korea`, label: `Corea del Sur`, region: `Asia`, vol: 40, share: 2.7, coords: [127.8, 36.5], note: `Diversificación inicial hacia el Pacífico.` },
+          { geoName: `Japan`, label: `Japón`, region: `Asia`, vol: 28, share: 1.9, coords: [138.2, 36.2], note: `Contratos de suministro hacia Asia oriental.` }
+        ]
+      },
+      imports_deficit: {
+        title: `Importaciones de combustibles y gas natural (2015–Presente)`,
+        sub: `Combustibles líquidos: ~1,260 mil barriles diarios + 6.4 mil mmpcd de gas natural`,
+        badge: `Hiperdependencia de EE.UU.`,
+        barsTitle: `Principales orígenes de compra (miles bd)`,
+        summaryTitle: `Casi 100% de los combustibles y 75% del gas consumido llegan desde EE.UU.`,
+        summaryText: `México compra en el extranjero la mayor parte de la gasolina, diésel, propano y gas natural que consume. En 2024 ingresaron ~1.2 millones de barriles diarios de combustibles desde refinerías de Texas y Luisiana ($37 mil mdd), además de 6.4 mil millones de pies cúbicos diarios de gas natural por gasoducto (91% desde el sur de Texas). Países Bajos y Asia cubren una fracción menor.`,
+        regions: [
+          { name: `EE.UU. (Texas y Luisiana)`, countries: `Gasolinas, diésel, propano y gas natural por ducto`, vol: `1,160 mil bd`, share: `92.1%` },
+          { name: `Asia`, countries: `Corea del Sur, India y Japón (destilados)`, vol: `55 mil bd`, share: `4.4%` },
+          { name: `Europa`, countries: `Países Bajos (centro de mezclas Róterdam)`, vol: `45 mil bd`, share: `3.5%` }
+        ],
+        partners: [
+          { geoName: `United States of America`, label: `EE.UU. (Texas / Luisiana)`, region: `América del Norte`, vol: 1160, share: 92.1, coords: [-95.3, 29.7], note: `Refinerías de la Costa del Golfo proveen gasolina, diésel y propano; el sur de Texas envía 91% del gas natural importado.` },
+          { geoName: `Netherlands`, label: `Países Bajos`, region: `Europa`, vol: 45, share: 3.5, coords: [4.9, 52.3], note: `Suministros puntuales de gasolina y componentes desde el corredor Ámsterdam–Róterdam.` },
+          { geoName: `South Korea`, label: `Corea del Sur`, region: `Asia`, vol: 25, share: 2.0, coords: [127.8, 36.5], note: `Cargamentos marítimos de diésel y gasolinas hacia puertos del Pacífico mexicano.` },
+          { geoName: `India`, label: `India`, region: `Asia`, vol: 18, share: 1.4, coords: [77.2, 20.6], note: `Destilados refinados embarcados hacia terminales marítimas.` },
+          { geoName: `Japan`, label: `Japón`, region: `Asia`, vol: 12, share: 1.0, coords: [138.2, 36.2], note: `Envíos complementarios de combustibles en el Pacífico.` }
+        ]
+      },
+      imports_surplus: {
+        title: `Importaciones de combustibles (1993–2014)`,
+        sub: `Promedio de la época: ~420 mil barriles diarios (creciendo hacia 2014)`,
+        badge: `Antes del gran cruce`,
+        barsTitle: `Principales orígenes de compra (miles bd)`,
+        summaryTitle: `Compras externas en ascenso que prepararon el quiebre de 2015`,
+        summaryText: `Aunque en esta época México mantuvo un saldo petrolero positivo gracias al crudo caro, las importaciones de gasolinas y diésel pasaron de $2.2 mil mdd en 1993 a $41.5 mil mdd en 2014 porque las refinerías nacionales no crecieron al ritmo del parque vehicular. La mayor parte ya provenía de Texas y Luisiana.`,
+        regions: [
+          { name: `EE.UU. (Texas y Luisiana)`, countries: `Refinerías de la Costa del Golfo`, vol: `360 mil bd`, share: `85.7%` },
+          { name: `Europa`, countries: `Países Bajos`, vol: `35 mil bd`, share: `8.3%` },
+          { name: `Asia`, countries: `Corea del Sur, Japón e India`, vol: `25 mil bd`, share: `6.0%` }
+        ],
+        partners: [
+          { geoName: `United States of America`, label: `EE.UU. (Texas / Luisiana)`, region: `América del Norte`, vol: 360, share: 85.7, coords: [-95.3, 29.7], note: `Principal proveedor histórico de gasolina y diésel para cubrir el déficit interno.` },
+          { geoName: `Netherlands`, label: `Países Bajos`, region: `Europa`, vol: 35, share: 8.3, coords: [4.9, 52.3], note: `Envíos complementarios hacia la costa del Golfo de México.` },
+          { geoName: `South Korea`, label: `Corea del Sur`, region: `Asia`, vol: 12, share: 2.9, coords: [127.8, 36.5], note: `Importaciones hacia terminales del Pacífico.` },
+          { geoName: `Japan`, label: `Japón`, region: `Asia`, vol: 8, share: 1.9, coords: [138.2, 36.2], note: `Compras ocasionales en la cuenca del Pacífico.` },
+          { geoName: `India`, label: `India`, region: `Asia`, vol: 5, share: 1.2, coords: [77.2, 20.6], note: `Inicio de envíos desde refinerías exportadoras asiáticas.` }
+        ]
+      }
+    };
+
+    // Balanza Petrolera Banxico (1993–2024, miles de millones de dólares)
+    const BAL_YEARS = [1993, 1996, 1999, 2002, 2004, 2006, 2008, 2011, 2013, 2014, 2015, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024];
+    const BAL_EXP   = [7.6,  11.7, 9.9,  14.5, 23.6, 39.0, 50.6, 56.5, 49.5, 42.3, 23.2, 23.7, 30.6, 25.8, 17.4, 29.1, 38.9, 33.1, 29.0];
+    const BAL_IMP   = [2.2,  3.1,  4.4,  6.1,  11.3, 19.7, 37.8, 42.8, 45.2, 41.5, 33.4, 42.0, 54.0, 47.0, 31.3, 53.5, 75.5, 58.6, 50.2];
+
+    // =========================================================================
+    // INSTANCIAS DE GRÁFICAS Y MAPA
+    // =========================================================================
+    let epochProdChart = null;
+    let epochFinChart = null;
+    let tradeBalanceChart = null;
+    let option1Chart = null;
+    let appTimelineChart = null;
+    let inegiSubsidyChart = null;
+    let worldTopoFeatures = null;
+
+    // =========================================================================
+    // INICIALIZACIÓN DE GRÁFICAS
+    // =========================================================================
+    function initEpochCharts() {
+      const ctx1 = document.getElementById('epochProdChart');
+      const ctx2 = document.getElementById('epochFinChart');
+      if (!ctx1 || !ctx2) return;
+
+      epochProdChart = new Chart(ctx1, {
+        type: 'line',
+        data: {
+          labels: YEARS_PROD,
+          datasets: [
+            {
+              label: 'Producción de crudo (miles bd)',
+              data: CRUDE_MBD,
+              borderColor: THEME.petrol,
+              backgroundColor: THEME.petrol,
+              borderWidth: 2.5,
+              pointRadius: 2,
+              tension: 0.2,
+              yAxisID: 'y'
+            },
+            {
+              label: 'Reservas probadas 1P (mil millones de barriles)',
+              data: RESERVES_1P_B,
+              borderColor: THEME.amber,
+              backgroundColor: THEME.amber,
+              borderWidth: 2,
+              borderDash: [5, 4],
+              pointRadius: 2,
+              tension: 0.2,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, font: { family: 'Plus Jakarta Sans', size: 12 } } }
+          },
+          scales: {
+            y: {
+              type: 'linear',
+              position: 'left',
+              title: { display: true, text: 'Miles de barriles diarios', font: { family: 'Geist Mono', size: 11 } },
+              min: 1000,
+              max: 3600
+            },
+            y1: {
+              type: 'linear',
+              position: 'right',
+              grid: { drawOnChartArea: false },
+              title: { display: true, text: 'Reservas (mil millones)', font: { family: 'Geist Mono', size: 11 } },
+              min: 0,
+              max: 38
+            }
+          }
+        }
+      });
+
+      epochFinChart = new Chart(ctx2, {
+        type: 'bar',
+        data: {
+          labels: FIN_YEARS,
+          datasets: [
+            {
+              type: 'bar',
+              label: 'Ingresos totales (mmdp)',
+              data: FIN_REV,
+              backgroundColor: THEME.emerald,
+              borderRadius: 2
+            },
+            {
+              type: 'bar',
+              label: 'Gastos totales (mmdp)',
+              data: FIN_EXP,
+              backgroundColor: THEME.amber,
+              borderRadius: 2
+            },
+            {
+              type: 'line',
+              label: 'Deuda financiera bruta (mmdp)',
+              data: FIN_DEBT,
+              borderColor: THEME.red,
+              backgroundColor: THEME.red,
+              borderWidth: 2.5,
+              pointRadius: 3,
+              tension: 0.2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, font: { family: 'Plus Jakarta Sans', size: 12 } } }
+          },
+          scales: {
+            y: {
+              title: { display: true, text: 'Mil millones de pesos', font: { family: 'Geist Mono', size: 11 } },
+              beginAtZero: true
+            }
+          }
+        }
+      });
+    }
+
+    function updateEpochHighlightCharts(epochKey) {
+      const ep = EPOCH_DATA[epochKey];
+      if (!ep) return;
+
+      if (epochProdChart) {
+        epochProdChart.data.datasets[0].pointBackgroundColor = YEARS_PROD.map(function(y) {
+          return (y >= ep.startYear && y <= ep.endYear) ? THEME.petrol : THEME.context;
+        });
+        epochProdChart.data.datasets[0].pointRadius = YEARS_PROD.map(function(y) {
+          return (y >= ep.startYear && y <= ep.endYear) ? 4.5 : 1.5;
+        });
+        epochProdChart.data.datasets[1].pointRadius = YEARS_PROD.map(function(y) {
+          return (y >= ep.startYear && y <= ep.endYear) ? 4 : 1.5;
+        });
+        epochProdChart.update();
+      }
+
+      if (epochFinChart) {
+        epochFinChart.data.datasets[0].backgroundColor = FIN_YEARS.map(function(y) {
+          return (y >= ep.startYear && y <= ep.endYear) ? THEME.emerald : THEME.context;
+        });
+        epochFinChart.data.datasets[1].backgroundColor = FIN_YEARS.map(function(y) {
+          return (y >= ep.startYear && y <= ep.endYear) ? THEME.amber : THEME.border;
+        });
+        epochFinChart.update();
+      }
+    }
+
+    function selectEpoch(epochKey) {
+      const ep = EPOCH_DATA[epochKey];
+      if (!ep) return;
+      appState.epoch = epochKey;
+
+      ['epoch-btn-1', 'epoch-btn-2', 'epoch-btn-3', 'epoch-btn-4'].forEach(function(id) {
+        const b = document.getElementById(id);
+        if (b) b.classList.toggle('active', id === ep.btnId);
+      });
+
+      const setTxt = function(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+      const setHtml = function(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = val;
+      };
+
+      setTxt('epoch-chart-sub-1', ep.sub1);
+      setTxt('epoch-badge-1', ep.badge1);
+      setTxt('epoch-badge-2', ep.badge2);
+      setTxt('ep-kpi-prod', ep.kpiProd);
+      setTxt('ep-kpi-prod-sub', ep.kpiProdSub);
+      setTxt('ep-kpi-res', ep.kpiRes);
+      setTxt('ep-kpi-res-sub', ep.kpiResSub);
+      setTxt('ep-kpi-debt', ep.kpiDebt);
+      setTxt('ep-kpi-debt-sub', ep.kpiDebtSub);
+      setTxt('ep-kpi-staff', ep.kpiStaff);
+      setTxt('ep-kpi-staff-sub', ep.kpiStaffSub);
+      setTxt('ep-regime-tag', ep.regimeTag);
+      setTxt('ep-narrative-title', ep.title);
+      setTxt('ep-narrative-body', ep.body);
+
+      setHtml('ep-highlights-list', ep.highlights.map(function(h) {
+        return `<li>${h}</li>`;
+      }).join(''));
+
+      setHtml('ep-table-body', ep.rows.map(function(r) {
+        return `<tr><td>${r.y}</td><td class="num">${r.p}</td><td class="num">${r.r}</td><td class="num">${r.d}</td></tr>`;
+      }).join(''));
+
+      updateEpochHighlightCharts(epochKey);
+      savePersistedState();
+    }
+
+    // =========================================================================
+    // SECCIÓN 3: MAPA VECTORIAL MUNDIAL (D3 + TOPOJSON) Y BALANZA COMERCIAL
+    // =========================================================================
+    function getActiveTradeScenario() {
+      const key = `${appState.tradeFlow}_${appState.tradePeriod}`;
+      return TRADE_SCENARIOS[key] || TRADE_SCENARIOS.exports_deficit;
+    }
+
+    function setTradeFlow(flow) {
+      appState.tradeFlow = flow;
+      appState.selectedCountry = null;
+      const bExp = document.getElementById('flow-btn-exports');
+      const bImp = document.getElementById('flow-btn-imports');
+      if (bExp) bExp.classList.toggle('active', flow === 'exports');
+      if (bImp) bImp.classList.toggle('active', flow === 'imports');
+      renderTradeSection();
+      savePersistedState();
+    }
+
+    function setTradePeriod(period) {
+      appState.tradePeriod = period;
+      appState.selectedCountry = null;
+      const bSur = document.getElementById('period-btn-surplus');
+      const bDef = document.getElementById('period-btn-deficit');
+      if (bSur) bSur.classList.toggle('active', period === 'surplus');
+      if (bDef) bDef.classList.toggle('active', period === 'deficit');
+      renderTradeSection();
+      savePersistedState();
+    }
+
+    function selectTradeCountry(geoName) {
+      appState.selectedCountry = (appState.selectedCountry === geoName) ? null : geoName;
+      renderTradeSection();
+    }
+
+    function initTradeBalanceChart() {
+      const ctx = document.getElementById('tradeBalanceChart');
+      if (!ctx) return;
+
+      tradeBalanceChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: BAL_YEARS,
+          datasets: [
+            {
+              label: 'Exportaciones petroleras (mil mdd)',
+              data: BAL_EXP,
+              borderColor: THEME.emerald,
+              backgroundColor: THEME.emeraldSoft,
+              borderWidth: 2.5,
+              pointRadius: 3,
+              tension: 0.25
+            },
+            {
+              label: 'Importaciones petroleras (mil mdd)',
+              data: BAL_IMP,
+              borderColor: THEME.red,
+              backgroundColor: THEME.amberSoft,
+              borderWidth: 2.5,
+              pointRadius: 3,
+              tension: 0.25
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, font: { family: 'Plus Jakarta Sans', size: 12 } } }
+          },
+          scales: {
+            y: {
+              title: { display: true, text: 'Miles de millones de dólares', font: { family: 'Geist Mono', size: 11 } },
+              beginAtZero: true
+            }
+          }
+        }
+      });
+    }
+
+    function updateTradeBalanceHighlight() {
+      if (!tradeBalanceChart) return;
+      const isSurplus = appState.tradePeriod === 'surplus';
+      tradeBalanceChart.data.datasets[0].pointRadius = BAL_YEARS.map(function(y) {
+        return (isSurplus ? y <= 2014 : y >= 2015) ? 5 : 2;
+      });
+      tradeBalanceChart.data.datasets[1].pointRadius = BAL_YEARS.map(function(y) {
+        return (isSurplus ? y <= 2014 : y >= 2015) ? 5 : 2;
+      });
+      tradeBalanceChart.update();
+    }
+
+    function getVolumeShade(vol, maxVol, isExport) {
+      const ratio = vol / maxVol;
+      if (isExport) {
+        if (ratio > 0.65) return THEME.petrol;
+        if (ratio > 0.20) return THEME.mapExp2;
+        if (ratio > 0.08) return THEME.mapExp3;
+        return THEME.mapExp4;
+      } else {
+        if (ratio > 0.65) return THEME.red;
+        if (ratio > 0.08) return THEME.amber;
+        if (ratio > 0.03) return THEME.mapImp3;
+        return THEME.mapImp4;
+      }
+    }
+
+    function loadAndRenderWorldMap() {
+      const mapEl = document.getElementById('trade-world-map');
+      if (!mapEl) return;
+
+      if (worldTopoFeatures) {
+        drawD3WorldMap();
+        return;
+      }
+
+      fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json')
+        .then(function(r) { return r.json(); })
+        .then(function(topo) {
+          worldTopoFeatures = topojson.feature(topo, topo.objects.countries).features;
+          drawD3WorldMap();
+        })
+        .catch(function() {
+          const wrap = document.getElementById('map-wrap');
+          if (wrap) {
+            wrap.innerHTML = `<div style="padding:2rem;text-align:center;color:var(--on-surface-variant);">No se pudo cargar la geometría vectorial del mapa en este entorno sin conexión. Consulta las tarjetas regionales y barras de destino adjuntas.</div>`;
+          }
+        });
+    }
+
+    function drawD3WorldMap() {
+      const svgEl = document.getElementById('trade-world-map');
+      const wrapEl = document.getElementById('map-wrap');
+      const tooltipEl = document.getElementById('map-tooltip');
+      if (!svgEl || !wrapEl || !worldTopoFeatures) return;
+
+      const width = wrapEl.clientWidth || 720;
+      const height = wrapEl.clientHeight || 440;
+      const scenario = getActiveTradeScenario();
+      const isExport = appState.tradeFlow === 'exports';
+      const maxVol = Math.max.apply(null, scenario.partners.map(function(p) { return p.vol; }));
+
+      // Legend swatches
+      const sw1 = document.getElementById('leg-sw-1');
+      const sw2 = document.getElementById('leg-sw-2');
+      const sw3 = document.getElementById('leg-sw-3');
+      const sw4 = document.getElementById('leg-sw-4');
+      if (sw1 && sw2 && sw3 && sw4) {
+        sw1.style.backgroundColor = getVolumeShade(maxVol * 0.04, maxVol, isExport);
+        sw2.style.backgroundColor = getVolumeShade(maxVol * 0.12, maxVol, isExport);
+        sw3.style.backgroundColor = getVolumeShade(maxVol * 0.35, maxVol, isExport);
+        sw4.style.backgroundColor = getVolumeShade(maxVol, maxVol, isExport);
+      }
+
+      const partnerByName = {};
+      scenario.partners.forEach(function(p) {
+        partnerByName[p.geoName] = p;
+      });
+
+      const svg = d3.select(svgEl)
+        .attr('viewBox', `0 0 ${width} ${height}`);
+      svg.selectAll('*').remove();
+
+      const projection = d3.geoNaturalEarth1()
+        .scale(width / 5.4)
+        .translate([width / 2.05, height / 1.9]);
+      const pathGen = d3.geoPath(projection);
+
+      // Sphere & Graticule
+      svg.append('path')
+        .datum({ type: 'Sphere' })
+        .attr('d', pathGen)
+        .attr('fill', 'none')
+        .attr('stroke', THEME.mapBorder)
+        .attr('stroke-width', 0.8);
+
+      svg.append('path')
+        .datum(d3.geoGraticule10())
+        .attr('d', pathGen)
+        .attr('fill', 'none')
+        .attr('stroke', THEME.mapBorder)
+        .attr('stroke-opacity', 0.35)
+        .attr('stroke-width', 0.5);
+
+      // Countries
+      svg.append('g')
+        .selectAll('path')
+        .data(worldTopoFeatures)
+        .join('path')
+        .attr('d', pathGen)
+        .attr('fill', function(d) {
+          const name = d.properties && d.properties.name;
+          if (name === 'Mexico') return THEME.emerald;
+          const p = partnerByName[name];
+          if (!p) return THEME.mapLand;
+          if (appState.selectedCountry && appState.selectedCountry !== name) {
+            return THEME.context;
+          }
+          return getVolumeShade(p.vol, maxVol, isExport);
+        })
+        .attr('stroke', function(d) {
+          const name = d.properties && d.properties.name;
+          return (name === 'Mexico' || partnerByName[name]) ? THEME.surface : THEME.mapBorder;
+        })
+        .attr('stroke-width', function(d) {
+          const name = d.properties && d.properties.name;
+          return (name === 'Mexico' || partnerByName[name]) ? 1.1 : 0.5;
+        })
+        .style('cursor', function(d) {
+          const name = d.properties && d.properties.name;
+          return partnerByName[name] ? 'pointer' : 'default';
+        })
+        .on('mouseenter', function(event, d) {
+          const name = d.properties && d.properties.name;
+          const p = partnerByName[name];
+          if (!p && name !== 'Mexico') return;
+          if (!tooltipEl) return;
+          if (name === 'Mexico') {
+            tooltipEl.innerHTML = `<strong>México (Golfo de México)</strong><br>${isExport ? 'Origen de las exportaciones de crudo' : 'Destino de combustibles y gas natural'}`;
+          } else {
+            tooltipEl.innerHTML = `<strong>${p.label}</strong><br>Volumen: <strong>${p.vol} mil bd</strong> (${p.share}%)<br>${p.note}`;
+          }
+          tooltipEl.style.opacity = '1';
+        })
+        .on('mousemove', function(event) {
+          if (!tooltipEl) return;
+          const rect = wrapEl.getBoundingClientRect();
+          const x = Math.min(rect.width - 230, Math.max(12, event.clientX - rect.left + 12));
+          const y = Math.min(rect.height - 95, Math.max(12, event.clientY - rect.top - 16));
+          tooltipEl.style.left = `${x}px`;
+          tooltipEl.style.top = `${y}px`;
+        })
+        .on('mouseleave', function() {
+          if (tooltipEl) tooltipEl.style.opacity = '0';
+        })
+        .on('click', function(event, d) {
+          const name = d.properties && d.properties.name;
+          if (partnerByName[name]) {
+            selectTradeCountry(name);
+          }
+        });
+
+      // Curved flow arcs between Mexico Gulf Coast and partner countries
+      const mexicoPt = projection([-94.5, 20.5]);
+      if (mexicoPt) {
+        const arcGroup = svg.append('g');
+        scenario.partners.forEach(function(p) {
+          const targetPt = projection(p.coords);
+          if (!targetPt) return;
+          const isSelected = !appState.selectedCountry || appState.selectedCountry === p.geoName;
+          const x1 = isExport ? mexicoPt[0] : targetPt[0];
+          const y1 = isExport ? mexicoPt[1] : targetPt[1];
+          const x2 = isExport ? targetPt[0] : mexicoPt[0];
+          const y2 = isExport ? targetPt[1] : mexicoPt[1];
+          const mx = (x1 + x2) / 2;
+          const my = (y1 + y2) / 2 - Math.max(20, Math.abs(x2 - x1) * 0.18);
+
+          arcGroup.append('path')
+            .attr('d', `M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`)
+            .attr('fill', 'none')
+            .attr('stroke', isExport ? THEME.petrol : THEME.red)
+            .attr('stroke-width', Math.max(1.4, (p.vol / maxVol) * 4.2))
+            .attr('stroke-opacity', isSelected ? 0.85 : 0.15)
+            .attr('stroke-dasharray', isExport ? 'none' : '5 3');
+
+          arcGroup.append('circle')
+            .attr('cx', targetPt[0])
+            .attr('cy', targetPt[1])
+            .attr('r', Math.max(3.5, Math.sqrt(p.share) * 1.1))
+            .attr('fill', isExport ? THEME.amber : THEME.red)
+            .attr('stroke', THEME.surface)
+            .attr('stroke-width', 1.2)
+            .attr('opacity', isSelected ? 1 : 0.25);
+        });
+
+        // Mexico hub marker
+        arcGroup.append('circle')
+          .attr('cx', mexicoPt[0])
+          .attr('cy', mexicoPt[1])
+          .attr('r', 6)
+          .attr('fill', THEME.emerald)
+          .attr('stroke', THEME.surface)
+          .attr('stroke-width', 2);
+      }
+    }
+
+    function renderTradeSection() {
+      const scenario = getActiveTradeScenario();
+      const isExport = appState.tradeFlow === 'exports';
+      const maxVol = Math.max.apply(null, scenario.partners.map(function(p) { return p.vol; }));
+
+      const setTxt = function(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+
+      setTxt('map-panel-title', scenario.title);
+      setTxt('map-panel-sub', scenario.sub);
+      setTxt('map-panel-badge', scenario.badge);
+      setTxt('bars-title', scenario.barsTitle);
+      setTxt('trade-summary-title', scenario.summaryTitle);
+      setTxt('trade-summary-text', scenario.summaryText);
+
+      const badgeEl = document.getElementById('map-panel-badge');
+      if (badgeEl) {
+        badgeEl.className = `tag-chip ${isExport ? 'tag-petrol' : 'tag-error'}`;
+      }
+
+      const regEl = document.getElementById('region-cards-container');
+      if (regEl) {
+        regEl.innerHTML = scenario.regions.map(function(r) {
+          return `
+            <div class="region-card">
+              <div>
+                <div class="region-name">${r.name}</div>
+                <div class="region-countries">${r.countries}</div>
+              </div>
+              <div class="region-metrics">
+                <div class="region-vol">${r.vol}</div>
+                <div class="region-share">${r.share} del total</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const barsEl = document.getElementById('country-bars-container');
+      if (barsEl) {
+        barsEl.innerHTML = scenario.partners.map(function(p) {
+          const pct = Math.round((p.vol / maxVol) * 100);
+          const color = getVolumeShade(p.vol, maxVol, isExport);
+          const selClass = appState.selectedCountry === p.geoName ? 'selected' : '';
+          return `
+            <div class="country-bar-row ${selClass}" role="button" tabindex="0" onclick="selectTradeCountry('${p.geoName}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectTradeCountry('${p.geoName}');}">
+              <div class="country-bar-top">
+                <span>${p.label}</span>
+                <span style="font-family:var(--font-label);">${p.vol} mil bd (${p.share}%)</span>
+              </div>
+              <div class="country-bar-track">
+                <div class="country-bar-fill" style="width:${pct}%;background-color:${color};"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      loadAndRenderWorldMap();
+      updateTradeBalanceHighlight();
+    }
+
+    // =========================================================================
+    // SECCIÓN 4: TRES PROPUESTAS DE POLÍTICA PÚBLICA + CALCULADORA REACTIVA APP
+    // =========================================================================
+    function focusPolicyOption(optKey) {
+      appState.policyFocus = optKey;
+      const cards = { opt1: 'pol-card-1', opt2: 'pol-card-2', opt3: 'pol-card-3' };
+      const panels = { opt1: 'panel-opt1', opt2: 'panel-opt2', opt3: 'panel-opt3' };
+
+      Object.keys(cards).forEach(function(k) {
+        const c = document.getElementById(cards[k]);
+        if (c) c.classList.toggle('active', k === optKey);
+      });
+
+      const targetPanel = document.getElementById(panels[optKey]);
+      if (targetPanel) {
+        targetPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      savePersistedState();
+    }
+
+    function initOption1Chart() {
+      const ctx = document.getElementById('option1Chart');
+      if (!ctx) return;
+
+      option1Chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: [
+            'Estímulo gasolina (2022)',
+            'Rescate y deuda anual promedio',
+            'Presupuesto federal Salud (ref.)',
+            'Presupuesto Educación básica (ref.)'
+          ],
+          datasets: [{
+            label: 'Miles de millones de pesos',
+            data: [397, 310, 210, 415],
+            backgroundColor: [THEME.red, THEME.amber, THEME.emerald, THEME.petrol],
+            borderRadius: 3
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: {
+              beginAtZero: true,
+              title: { display: true, text: 'Miles de millones de pesos (mmdp)', font: { family: 'Geist Mono', size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    // --- CALCULADORA 100% REACTIVA DE LA OPCIÓN 2 (APP TEMPORAL 15 AÑOS) ---
+    function initAppTimelineChart() {
+      const ctx = document.getElementById('appTimelineChart');
+      if (!ctx) return;
+
+      appTimelineChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: [],
+          datasets: [
+            {
+              label: 'Ganancia neta PEMEX (mdd)',
+              data: [],
+              backgroundColor: THEME.emerald,
+              borderRadius: 2
+            },
+            {
+              label: 'Participación socio privado 60% (mdd)',
+              data: [],
+              backgroundColor: THEME.amber,
+              borderRadius: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, font: { family: 'Plus Jakarta Sans', size: 12 } } }
+          },
+          scales: {
+            x: { stacked: true },
+            y: {
+              stacked: true,
+              beginAtZero: true,
+              title: { display: true, text: 'Millones de dólares / año', font: { family: 'Geist Mono', size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    function setAppBuildYears(years) {
+      appState.appBuildYears = (Number(years) === 4) ? 4 : 3;
+      const b3 = document.getElementById('app-years-3');
+      const b4 = document.getElementById('app-years-4');
+      if (b3) b3.classList.toggle('active', appState.appBuildYears === 3);
+      if (b4) b4.classList.toggle('active', appState.appBuildYears === 4);
+      recalculateAppModel();
+      savePersistedState();
+    }
+
+    function syncAppInvestFromSlider(val) {
+      const num = Math.min(6000, Math.max(3000, Number(val) || 4500));
+      appState.appInvestMdd = num;
+      const numInput = document.getElementById('number-app-invest');
+      if (numInput) numInput.value = num;
+      recalculateAppModel();
+      savePersistedState();
+    }
+
+    function syncAppInvestFromNumber(val) {
+      const parsed = Number(val);
+      if (isNaN(parsed)) return;
+      const clamped = Math.min(6000, Math.max(3000, parsed));
+      appState.appInvestMdd = clamped;
+      const sliderInput = document.getElementById('slider-app-invest');
+      if (sliderInput) sliderInput.value = clamped;
+      recalculateAppModel();
+      savePersistedState();
+    }
+
+    function formatMdd(val) {
+      return `$${Math.round(val).toLocaleString('es-MX')} mdd`;
+    }
+
+    function recalculateAppModel() {
+      const buildYears = appState.appBuildYears;
+      const invest = appState.appInvestMdd;
+      const totalContractYears = 15;
+      const opYears = totalContractYears - buildYears; // 12 o 11 años
+
+      // Flujo operativo anual generado por las plantas modernizadas (36% anual sobre capital invertido al capturar margen completo de conversión profunda)
+      const annualGrossProfit = Math.round(invest * 0.36);
+      const annualPartner = Math.round(annualGrossProfit * 0.60);
+      const annualPemex = annualGrossProfit - annualPartner; // 40% exacto para Pemex
+      const cumulativePemex = annualPemex * opYears;
+
+      const setTxt = function(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+      const setHtml = function(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = val;
+      };
+
+      setTxt('app-stat-op-years', `${opYears} años`);
+      setTxt('app-stat-op-sub', `Años ${buildYears + 1} al 15 del contrato`);
+      setTxt('app-stat-annual-pemex', formatMdd(annualPemex));
+      setTxt('app-stat-annual-partner', `Socio privado (60%): ${formatMdd(annualPartner)}/año`);
+      setTxt('app-stat-cum-pemex', formatMdd(cumulativePemex));
+      setTxt('app-stat-cum-sub', `En ${opYears} años de operación sin endeudarse`);
+      setTxt('app-stat-year16', `100% Pemex`);
+      setTxt('app-stat-year16-sub', `Activo de ${formatMdd(invest)} · ${formatMdd(annualGrossProfit)}/año`);
+      setTxt('app-chart-sub', `Millones de dólares anuales · Inversión: ${formatMdd(invest)} · ${buildYears} años de obra`);
+
+      setHtml(
+        'app-dynamic-text',
+        `Con <strong>${buildYears} años de obra</strong> y una inversión privada de <strong>${formatMdd(invest)}</strong>, quedan <strong>${opYears} años de operación comercial</strong> bajo el reparto <strong>60% socio privado / 40% Pemex</strong>. Durante esa etapa Pemex obtiene <strong>${formatMdd(annualPemex)} anuales</strong> de ganancia neta sin aportar dinero ni contraer deuda, acumulando <strong>${formatMdd(cumulativePemex)}</strong> hasta el año 15. Al iniciar el <strong>año 16</strong>, la propiedad pasa al <strong>100% a Pemex</strong>, que recibe toda la ganancia anual (<strong>${formatMdd(annualGrossProfit)}/año</strong>).`
+      );
+
+      if (appTimelineChart) {
+        const labels = [];
+        const pemexSeries = [];
+        const partnerSeries = [];
+        const pemexColors = [];
+
+        for (let yr = 1; yr <= 16; yr++) {
+          if (yr <= buildYears) {
+            labels.push(`Año ${yr} (Obra)`);
+            pemexSeries.push(0);
+            partnerSeries.push(0);
+            pemexColors.push(THEME.context);
+          } else if (yr <= 15) {
+            labels.push(`Año ${yr}`);
+            pemexSeries.push(annualPemex);
+            partnerSeries.push(annualPartner);
+            pemexColors.push(THEME.emerald);
+          } else {
+            labels.push(`Año 16+ (100% Pemex)`);
+            pemexSeries.push(annualGrossProfit);
+            partnerSeries.push(0);
+            pemexColors.push(THEME.petrol);
+          }
+        }
+
+        appTimelineChart.data.labels = labels;
+        appTimelineChart.data.datasets[0].data = pemexSeries;
+        appTimelineChart.data.datasets[0].backgroundColor = pemexColors;
+        appTimelineChart.data.datasets[1].data = partnerSeries;
+        appTimelineChart.update();
+      }
+    }
+
+    // --- OPCIÓN 3: GRÁFICA INEGI ---
+    function initInegiSubsidyChart() {
+      const ctx = document.getElementById('inegiSubsidyChart');
+      if (!ctx) return;
+
+      inegiSubsidyChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: [
+            '20% más pobre (I)',
+            'Grupo medio-bajo (II)',
+            'Grupo medio (III)',
+            'Grupo medio-alto (IV)',
+            '20% más rico (V)'
+          ],
+          datasets: [
+            {
+              label: 'Subsidio actual a la gasolina (% captado)',
+              data: [3, 8, 14, 21, 54],
+              backgroundColor: [THEME.emerald, THEME.context, THEME.context, THEME.amber, THEME.red],
+              borderRadius: 3
+            },
+            {
+              label: 'Con transferencia directa y tarjeta al transporte (%)',
+              data: [34, 28, 22, 12, 4],
+              backgroundColor: THEME.petrol,
+              borderRadius: 3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, font: { family: 'Plus Jakarta Sans', size: 12 } } }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 65,
+              title: { display: true, text: '% del beneficio total', font: { family: 'Geist Mono', size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // PERSISTENCIA CON notebookAppApi Y ARRANQUE SEGURO
+    // =========================================================================
+    async function loadPersistedState() {
+      if (!window.notebookAppApi || typeof window.notebookAppApi.getAppState !== 'function') return;
+      try {
+        const saved = await window.notebookAppApi.getAppState();
+        if (saved && typeof saved === 'object') {
+          if (saved.epoch && EPOCH_DATA[saved.epoch]) appState.epoch = saved.epoch;
+          if (saved.tradeFlow === 'exports' || saved.tradeFlow === 'imports') appState.tradeFlow = saved.tradeFlow;
+          if (saved.tradePeriod === 'surplus' || saved.tradePeriod === 'deficit') appState.tradePeriod = saved.tradePeriod;
+          if (saved.appBuildYears === 3 || saved.appBuildYears === 4) appState.appBuildYears = saved.appBuildYears;
+          if (typeof saved.appInvestMdd === 'number' && saved.appInvestMdd >= 3000 && saved.appInvestMdd <= 6000) {
+            appState.appInvestMdd = saved.appInvestMdd;
+          }
+        }
+      } catch (e) {
+        // Fallback silencioso a valores iniciales
+      }
+    }
+
+    async function savePersistedState() {
+      if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== 'function') return;
+      try {
+        await window.notebookAppApi.setAppState({
+          epoch: appState.epoch,
+          tradeFlow: appState.tradeFlow,
+          tradePeriod: appState.tradePeriod,
+          policyFocus: appState.policyFocus,
+          appBuildYears: appState.appBuildYears,
+          appInvestMdd: appState.appInvestMdd
+        });
+      } catch (e) {
+        // Fallback silencioso
+      }
+    }
+
+    async function bootstrapDashboard() {
+      await loadPersistedState();
+
+      initEpochCharts();
+      selectEpoch(appState.epoch);
+
+      initTradeBalanceChart();
+      setTradeFlow(appState.tradeFlow);
+      setTradePeriod(appState.tradePeriod);
+
+      initOption1Chart();
+      initAppTimelineChart();
+
+      // Sincronizar controles iniciales de la calculadora APP
+      const sliderEl = document.getElementById('slider-app-invest');
+      const numEl = document.getElementById('number-app-invest');
+      if (sliderEl) sliderEl.value = appState.appInvestMdd;
+      if (numEl) numEl.value = appState.appInvestMdd;
+      setAppBuildYears(appState.appBuildYears);
+
+      initInegiSubsidyChart();
+
+      window.addEventListener('resize', function() {
+        if (worldTopoFeatures) drawD3WorldMap();
+      });
+
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', bootstrapDashboard);
+  </script>
+</body>
+</html>
